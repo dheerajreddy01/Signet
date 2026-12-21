@@ -1,6 +1,6 @@
-# Countersign
+# Signet
 
-A chargeback agent for small merchants, built for the PayPal sandbox. When a buyer opens a dispute, Countersign gathers the evidence, scores the odds of winning, decides whether fighting is worth it, drafts a cited response, and acts once the merchant approves.
+A chargeback agent for small merchants, built for the PayPal sandbox. When a buyer opens a dispute, Signet gathers the evidence, scores the odds of winning, decides whether fighting is worth it, drafts a cited response, and acts once the merchant approves.
 
 It also records a signed **mandate** when an AI agent places an order on a user's behalf, so a later "unauthorized" claim can be answered with proof of what the user asked for.
 
@@ -21,9 +21,9 @@ real sandbox ruling can take days. The schedule, scope and risks are in
 
 ## How it works
 
-![How a dispute moves through Countersign](docs/design/architecture.svg)
+![How a dispute moves through Signet](docs/design/architecture.svg)
 
-```
+``
 PayPal webhook ─► gateway ─► normalizer ─► case service ─► evidence builder ─► AI service
  (dispute opened)  verify,     pp → cs       cases row        order, tracking,    classify, score,
                    dedupe                                     invoice, mandate    EV, draft, guard
@@ -45,16 +45,16 @@ free of a Kafka driver.
 
 | Binary | Role |
 |---|---|
-| `normalizer` | Consumes `pp.webhooks.raw`, drops repeat deliveries, maps PayPal's reason and stage enums to Countersign's vocabulary, publishes `cs.dispute.events` |
+| `normalizer` | Consumes `pp.webhooks.raw`, drops repeat deliveries, maps PayPal's reason and stage enums to Signet's vocabulary, publishes `cs.dispute.events` |
 | `caseservice` | Consumes `cs.dispute.events`, upserts the `cases` row, asks for evidence on `cs.evidence.requested`, and serves a read-only HTTP API over cases, their audit trail and any matching mandate |
 | `mandate` | The mandate ledger (below) |
 | `demoagent` | Stands in for the shopping agent: records the user's instruction before the order |
 
 Two things are deliberate. Reason mapping mirrors `_PAYPAL_REASONS` in
-`services/ai/app/classify.py`, and a reason Countersign does not model comes
+`services/ai/app/classify.py`, and a reason Signet does not model comes
 through as `other` with `reason_supported: false` rather than being forced
 into a category the scorer would then score. And `cases.status` is
-Countersign's own lifecycle, never overwritten by a repeat webhook, so a case
+Signet's own lifecycle, never overwritten by a repeat webhook, so a case
 the merchant has already acted on is not dragged back to `open` by PayPal
 re-delivering the event.
 
@@ -220,7 +220,7 @@ assistants used to build it.
   states a fact without citing an evidence record, so the drafter cannot invent
   evidence.
 - **Classifier** (`services/ai/app/classify.py`) — maps PayPal's reason enums to
-  Countersign's categories; an unmodelled reason is passed through as `other`
+  Signet's categories; an unmodelled reason is passed through as `other`
   rather than forced into a category.
 
 **To build it**
